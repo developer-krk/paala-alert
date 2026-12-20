@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paala Alert — पाला चेतावनी</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 480px; margin: 2rem auto; padding: 0 1rem; color: #1b2a1b; background: #f4f7f2; }
+  h1 { margin-bottom: .2rem; }
+  h2 { margin-top: 2.5rem; }
+  .sub { color: #5a6b5a; margin-top: 0; }
+  label { display: block; margin-top: 1rem; font-weight: 600; }
+  select, input, button { width: 100%; padding: .7rem; margin-top: .3rem; font-size: 1rem; border-radius: 8px; border: 1px solid #b9c7b5; box-sizing: border-box; }
+  button { background: #2f6b2f; color: #fff; border: none; font-weight: 600; cursor: pointer; margin-top: 1rem; }
+  .card { margin-top: 1.2rem; padding: 1rem; border-radius: 12px; background: #fff; border-left: 8px solid #999; line-height: 1.5; }
+  .HIGH { border-color: #c62828; } .MEDIUM { border-color: #ef8f00; } .LOW { border-color: #2e7d32; }
+  .level { font-size: 1.4rem; font-weight: 700; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+  <h1>❄️ Paala Alert</h1>
+  <p class="sub">पाला चेतावनी — a frost warning for your field, every evening</p>
+
+  <label>Your village / आपका गाँव
+    <select id="village"></select>
+  </label>
+  <button id="check">Check tonight / आज रात का खतरा देखें</button>
+  <div id="result" class="card hidden"></div>
+
+  <h2>Get alerts / चेतावनी पाएँ</h2>
+  <label>Name / नाम <input id="name"></label>
+  <label>Email <input id="email" type="email"></label>
+  <label>Crop / फसल
+    <select id="crop">
+      <option>Mustard / सरसों</option>
+      <option>Potato / आलू</option>
+      <option>Wheat / गेहूँ</option>
+      <option>Vegetables / सब्ज़ी</option>
+    </select>
+  </label>
+  <button id="register">Register for my village / रजिस्टर करें</button>
+  <p id="msg"></p>
+
+<script>
+  // Paste your Lambda Function URL here
+  const API = "PASTE_YOUR_FUNCTION_URL_HERE".replace(/\/$/, "");
+  const $ = (id) => document.getElementById(id);
+
+  const ADVICE = {
+    HIGH: "पाला पड़ने का ज़्यादा खतरा — शाम को हल्की सिंचाई करें<br>High frost risk — lightly irrigate this evening",
+    MEDIUM: "सावधान रहें — कल शाम फिर देखें<br>Be careful — check again tomorrow evening",
+    LOW: "खतरा कम है<br>Low risk tonight",
+  };
+
+  fetch(API + "/villages")
+    .then((r) => r.json())
+    .then((vs) => {
+      for (const [id, v] of Object.entries(vs)) $("village").add(new Option(v.name, id));
+    });
+
+  $("check").onclick = async () => {
+    const box = $("result");
+    box.className = "card";
+    box.textContent = "Checking…";
+    const r = await (await fetch(`${API}/risk?village=${$("village").value}`)).json();
+    if (r.error) { box.textContent = r.error; return; }
+    box.className = `card ${r.risk}`;
+    box.innerHTML =
+      `<div class="level">${r.risk}</div>` +
+      `<div>${ADVICE[r.risk]}</div>` +
+      `<div style="margin-top:.6rem">Tonight's low: <b>${r.minTemp}°C</b> around ${r.at} · wind ${r.wind} km/h · cloud ${r.cloud}%</div>`;
+  };
+
+  $("register").onclick = async () => {
+    const body = {
+      name: $("name").value,
+      email: $("email").value,
+      village: $("village").value,
+      crop: $("crop").value,
+    };
+    const r = await (await fetch(API + "/register", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    })).json();
+    $("msg").textContent = r.message || r.error;
+  };
+</script>
+</body>
+</html>
