@@ -1,6 +1,6 @@
 # ❄️ Paala Alert — frost warnings for farmers
 
-**Demo video:** <YouTube link>
+**Demo video:** https://youtu.be/89FZSzAwpZQ
 
 ## The problem
 
